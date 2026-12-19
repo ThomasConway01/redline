@@ -54,7 +54,8 @@ Loupedeck, Touch Portal, Bitfocus Companion and anything else that can show an i
 
 ## Why beta?
 
-The plugin is tested against a simulated Stream Deck connection and hasn't been through Elgato's Marketplace review yet.
-Key images are sent as SVG, which Elgato's documentation doesn't list explicitly for `setImage`.
+The plugin passes Elgato's validator (`npx @elgato/cli validate`) and starts and connects in Stream Deck 7.5 (Node.js 24) on Windows.
+It hasn't been through Elgato's Marketplace review, and it hasn't been tried on macOS yet.
+Key images are sent as SVG, which Elgato's documentation doesn't list explicitly for `setImage`, and rendering on a physical key is still to be confirmed.
 If your keys stay blank or look wrong, please [open an issue](https://github.com/ThomasConway01/redline/issues/new/choose) or tell us in
 [Discord](https://discord.gg/R6eGdTGpnB) with your Stream Deck app version and device. A PNG fallback is an easy change.
