@@ -77,6 +77,18 @@ curl -L https://github.com/ThomasConway01/redline/releases/latest/download/Redli
 
 Move `redline` into `~/.local/bin` to run it from anywhere.
 
+### Download not there yet? Build it in one command
+
+macOS and Linux downloads are built automatically by GitHub Actions, so a brand-new release can take a while to get them.
+With [Rust](https://rustup.rs) installed, this works on any OS:
+
+```sh
+cargo install --git https://github.com/ThomasConway01/redline
+redline
+```
+
+[docs/BUILDING.md](docs/BUILDING.md) covers the details, including a proper `Redline.app` for macOS.
+
 ### What you'll see the first time
 
 Each tool gets a card. Its status tells you what to do:
