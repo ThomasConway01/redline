@@ -9,7 +9,6 @@
 Claude Code, OpenAI Codex and Google Antigravity on one rev counter,<br>
 so you see the red line *before* you hit it.
 
-[![CI](https://github.com/ThomasConway01/redline/actions/workflows/ci.yml/badge.svg)](https://github.com/ThomasConway01/redline/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ThomasConway01/redline?color=ff3b47&label=release)](https://github.com/ThomasConway01/redline/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ThomasConway01/redline/total?color=ff3b47)](https://github.com/ThomasConway01/redline/releases)
 [![Discord](https://img.shields.io/badge/chat-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/R6eGdTGpnB)
