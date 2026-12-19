@@ -103,10 +103,14 @@ jobs:
           cp target/release/redline README.md LICENSE redline/
           cp assets/icon-256.png redline/redline.png
           tar -czf Redline-linux-x64.tar.gz -C redline .
+      - name: Stream Deck plugin
+        run: python3 scripts/pack_streamdeck.py .
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: Redline-linux-x64.tar.gz
+          path: |
+            Redline-linux-x64.tar.gz
+            Redline.streamDeckPlugin
 
   publish:
     name: Publish release
@@ -137,6 +141,7 @@ jobs:
           | Windows ARM64 | `Redline-windows-arm64.zip` |
           | macOS (Apple Silicon + Intel) | `Redline-macos-universal.dmg` |
           | Linux x64 | `Redline-linux-x64.tar.gz` |
+          | Stream Deck plugin (beta) | `Redline.streamDeckPlugin` (double-click to install) |
 
           Builds are not code-signed yet. On Windows choose **More info → Run anyway**; on macOS right-click the app and choose **Open** the first time.
           EOF

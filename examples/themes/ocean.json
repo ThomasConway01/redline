@@ -1,0 +1,15 @@
+{
+  "name": "Ocean",
+  "base": "midnight",
+  "colors": {
+    "bg": "#06141B",
+    "sidebar": "#051118",
+    "surface": "#0B1F29",
+    "surface2": "#123040",
+    "border": "#183A4C",
+    "accent": "#3DD6F5",
+    "claude": "#FFB38A",
+    "codex": "#7AA7FF",
+    "antigravity": "#4BE3B0"
+  }
+}

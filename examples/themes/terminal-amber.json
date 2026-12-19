@@ -1,0 +1,23 @@
+{
+  "name": "Terminal Amber",
+  "base": "phosphor",
+  "dark": true,
+  "style": "minimal",
+  "colors": {
+    "bg": "#0C0802",
+    "sidebar": "#0C0802",
+    "surface": "#140E04",
+    "surface2": "#241906",
+    "border": "#3A2A0C",
+    "text": "#FFC266",
+    "text_dim": "#D9963A",
+    "text_faint": "#8A5E22",
+    "accent": "#FFB000",
+    "ok": "#FFB000",
+    "warn": "#FFD24D",
+    "danger": "#FF5A36",
+    "claude": "#FFCC80",
+    "codex": "#FFA733",
+    "antigravity": "#FFE0A3"
+  }
+}

@@ -1,17 +1,33 @@
 //! Themes, typography and egui styling.
 //!
 //! A theme is just a [`Palette`]. Add one to [`THEMES`] and it shows up in
-//! Settings automatically.
+//! Settings automatically. Users can add their own as JSON files in
+//! `<config dir>/themes/` (see `docs/THEMES.md`).
 
-use std::sync::Arc;
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::{Arc, RwLock};
 
 use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Shadow, Stroke, TextStyle, Theme};
+use serde::{Deserialize, Serialize};
+
+/// How much decoration a theme wants.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Style {
+    /// Glow, tick marks and a tachometer red zone.
+    #[default]
+    Rich,
+    /// Flat and quiet: thin gauges, no glow, no ticks.
+    Minimal,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
     pub id: &'static str,
     pub name: &'static str,
     pub dark: bool,
+    pub style: Style,
     /// Window background.
     pub bg: Color32,
     pub sidebar: Color32,
@@ -41,6 +57,7 @@ pub const THEMES: &[Palette] = &[
         id: "redline",
         name: "Redline",
         dark: true,
+        style: Style::Rich,
         bg: hex(0x0A0A0D),
         sidebar: hex(0x0E0E12),
         surface: hex(0x141419),
@@ -58,9 +75,52 @@ pub const THEMES: &[Palette] = &[
         antigravity: hex(0x2DD4BF),
     },
     Palette {
+        id: "minimal",
+        name: "Minimal",
+        dark: true,
+        style: Style::Minimal,
+        bg: hex(0x0B0B0C),
+        sidebar: hex(0x0B0B0C),
+        surface: hex(0x111113),
+        surface2: hex(0x1C1C1F),
+        border: hex(0x1F1F23),
+        text: hex(0xEDEDEF),
+        text_dim: hex(0x8E8E95),
+        text_faint: hex(0x55555C),
+        accent: hex(0xEDEDEF),
+        ok: hex(0x8BD5B5),
+        warn: hex(0xE5C07B),
+        danger: hex(0xF26D6D),
+        claude: hex(0xD9A38A),
+        codex: hex(0x9DB2F0),
+        antigravity: hex(0x88CFC4),
+    },
+    Palette {
+        id: "minimal-light",
+        name: "Minimal Light",
+        dark: false,
+        style: Style::Minimal,
+        bg: hex(0xFFFFFF),
+        sidebar: hex(0xFAFAFA),
+        surface: hex(0xFFFFFF),
+        surface2: hex(0xF1F1F3),
+        border: hex(0xE7E7EA),
+        text: hex(0x111113),
+        text_dim: hex(0x6B6B73),
+        text_faint: hex(0xA5A5AD),
+        accent: hex(0x111113),
+        ok: hex(0x15803D),
+        warn: hex(0xB45309),
+        danger: hex(0xDC2626),
+        claude: hex(0xB8613D),
+        codex: hex(0x3D5FD9),
+        antigravity: hex(0x0F8A7E),
+    },
+    Palette {
         id: "midnight",
         name: "Midnight",
         dark: true,
+        style: Style::Rich,
         bg: hex(0x0B1020),
         sidebar: hex(0x0E1428),
         surface: hex(0x131A33),
@@ -81,6 +141,7 @@ pub const THEMES: &[Palette] = &[
         id: "graphite",
         name: "Graphite",
         dark: true,
+        style: Style::Rich,
         bg: hex(0x18181B),
         sidebar: hex(0x1C1C20),
         surface: hex(0x232328),
@@ -101,6 +162,7 @@ pub const THEMES: &[Palette] = &[
         id: "daylight",
         name: "Daylight",
         dark: false,
+        style: Style::Rich,
         bg: hex(0xF4F5F7),
         sidebar: hex(0xEDEEF1),
         surface: hex(0xFFFFFF),
@@ -121,6 +183,7 @@ pub const THEMES: &[Palette] = &[
         id: "paper",
         name: "Paper",
         dark: false,
+        style: Style::Rich,
         bg: hex(0xF3EFE6),
         sidebar: hex(0xEBE6DA),
         surface: hex(0xFBF9F4),
@@ -141,6 +204,7 @@ pub const THEMES: &[Palette] = &[
         id: "nord",
         name: "Nord",
         dark: true,
+        style: Style::Rich,
         bg: hex(0x2E3440),
         sidebar: hex(0x2B303B),
         surface: hex(0x3B4252),
@@ -161,6 +225,7 @@ pub const THEMES: &[Palette] = &[
         id: "dracula",
         name: "Dracula",
         dark: true,
+        style: Style::Rich,
         bg: hex(0x21222C),
         sidebar: hex(0x1E1F29),
         surface: hex(0x282A36),
@@ -181,6 +246,7 @@ pub const THEMES: &[Palette] = &[
         id: "catppuccin-mocha",
         name: "Catppuccin Mocha",
         dark: true,
+        style: Style::Rich,
         bg: hex(0x181825),
         sidebar: hex(0x11111B),
         surface: hex(0x1E1E2E),
@@ -201,6 +267,7 @@ pub const THEMES: &[Palette] = &[
         id: "catppuccin-latte",
         name: "Catppuccin Latte",
         dark: false,
+        style: Style::Rich,
         bg: hex(0xE6E9EF),
         sidebar: hex(0xDCE0E8),
         surface: hex(0xEFF1F5),
@@ -221,6 +288,7 @@ pub const THEMES: &[Palette] = &[
         id: "tokyo-night",
         name: "Tokyo Night",
         dark: true,
+        style: Style::Rich,
         bg: hex(0x16161E),
         sidebar: hex(0x13131A),
         surface: hex(0x1A1B26),
@@ -241,6 +309,7 @@ pub const THEMES: &[Palette] = &[
         id: "gruvbox",
         name: "Gruvbox",
         dark: true,
+        style: Style::Rich,
         bg: hex(0x1D2021),
         sidebar: hex(0x1A1C1D),
         surface: hex(0x282828),
@@ -261,6 +330,7 @@ pub const THEMES: &[Palette] = &[
         id: "rose-pine",
         name: "Rosé Pine",
         dark: true,
+        style: Style::Rich,
         bg: hex(0x191724),
         sidebar: hex(0x16141F),
         surface: hex(0x1F1D2E),
@@ -281,6 +351,7 @@ pub const THEMES: &[Palette] = &[
         id: "solarized-light",
         name: "Solarized Light",
         dark: false,
+        style: Style::Rich,
         bg: hex(0xEEE8D5),
         sidebar: hex(0xE6DFC8),
         surface: hex(0xFDF6E3),
@@ -301,6 +372,7 @@ pub const THEMES: &[Palette] = &[
         id: "synthwave",
         name: "Synthwave",
         dark: true,
+        style: Style::Rich,
         bg: hex(0x120A21),
         sidebar: hex(0x0F081C),
         surface: hex(0x1B1030),
@@ -321,6 +393,7 @@ pub const THEMES: &[Palette] = &[
         id: "phosphor",
         name: "Phosphor",
         dark: true,
+        style: Style::Rich,
         bg: hex(0x050805),
         sidebar: hex(0x070B07),
         surface: hex(0x0B120B),
@@ -337,10 +410,361 @@ pub const THEMES: &[Palette] = &[
         codex: hex(0x5CFFB0),
         antigravity: hex(0x9DFF3B),
     },
+    Palette {
+        id: "github-dark",
+        name: "GitHub Dark",
+        dark: true,
+        style: Style::Minimal,
+        bg: hex(0x0D1117),
+        sidebar: hex(0x010409),
+        surface: hex(0x161B22),
+        surface2: hex(0x21262D),
+        border: hex(0x30363D),
+        text: hex(0xE6EDF3),
+        text_dim: hex(0x9198A1),
+        text_faint: hex(0x6E7681),
+        accent: hex(0x2F81F7),
+        ok: hex(0x3FB950),
+        warn: hex(0xD29922),
+        danger: hex(0xF85149),
+        claude: hex(0xDB6D28),
+        codex: hex(0x58A6FF),
+        antigravity: hex(0x39C5BB),
+    },
+    Palette {
+        id: "github-light",
+        name: "GitHub Light",
+        dark: false,
+        style: Style::Minimal,
+        bg: hex(0xF6F8FA),
+        sidebar: hex(0xF6F8FA),
+        surface: hex(0xFFFFFF),
+        surface2: hex(0xEFF2F5),
+        border: hex(0xD1D9E0),
+        text: hex(0x1F2328),
+        text_dim: hex(0x59636E),
+        text_faint: hex(0x818B98),
+        accent: hex(0x0969DA),
+        ok: hex(0x1A7F37),
+        warn: hex(0x9A6700),
+        danger: hex(0xD1242F),
+        claude: hex(0xBC4C00),
+        codex: hex(0x0969DA),
+        antigravity: hex(0x1B7C83),
+    },
+    Palette {
+        id: "one-dark",
+        name: "One Dark",
+        dark: true,
+        style: Style::Rich,
+        bg: hex(0x21252B),
+        sidebar: hex(0x1E2227),
+        surface: hex(0x282C34),
+        surface2: hex(0x31353F),
+        border: hex(0x3A3F4B),
+        text: hex(0xDCDFE4),
+        text_dim: hex(0xABB2BF),
+        text_faint: hex(0x5C6370),
+        accent: hex(0x61AFEF),
+        ok: hex(0x98C379),
+        warn: hex(0xE5C07B),
+        danger: hex(0xE06C75),
+        claude: hex(0xD19A66),
+        codex: hex(0x61AFEF),
+        antigravity: hex(0x56B6C2),
+    },
+    Palette {
+        id: "monokai",
+        name: "Monokai",
+        dark: true,
+        style: Style::Rich,
+        bg: hex(0x1E1F1C),
+        sidebar: hex(0x1A1B18),
+        surface: hex(0x272822),
+        surface2: hex(0x34352F),
+        border: hex(0x3E3D32),
+        text: hex(0xF8F8F2),
+        text_dim: hex(0xCFCFC2),
+        text_faint: hex(0x75715E),
+        accent: hex(0xF92672),
+        ok: hex(0xA6E22E),
+        warn: hex(0xE6DB74),
+        danger: hex(0xF92672),
+        claude: hex(0xFD971F),
+        codex: hex(0x66D9EF),
+        antigravity: hex(0xA6E22E),
+    },
+    Palette {
+        id: "everforest",
+        name: "Everforest",
+        dark: true,
+        style: Style::Rich,
+        bg: hex(0x272E33),
+        sidebar: hex(0x232A2E),
+        surface: hex(0x2E383C),
+        surface2: hex(0x374145),
+        border: hex(0x414B50),
+        text: hex(0xD3C6AA),
+        text_dim: hex(0x9DA9A0),
+        text_faint: hex(0x7A8478),
+        accent: hex(0xA7C080),
+        ok: hex(0xA7C080),
+        warn: hex(0xDBBC7F),
+        danger: hex(0xE67E80),
+        claude: hex(0xE69875),
+        codex: hex(0x7FBBB3),
+        antigravity: hex(0x83C092),
+    },
+    Palette {
+        id: "kanagawa",
+        name: "Kanagawa",
+        dark: true,
+        style: Style::Rich,
+        bg: hex(0x16161D),
+        sidebar: hex(0x13131A),
+        surface: hex(0x1F1F28),
+        surface2: hex(0x2A2A37),
+        border: hex(0x363646),
+        text: hex(0xDCD7BA),
+        text_dim: hex(0xC8C093),
+        text_faint: hex(0x727169),
+        accent: hex(0x957FB8),
+        ok: hex(0x98BB6C),
+        warn: hex(0xE6C384),
+        danger: hex(0xFF5D62),
+        claude: hex(0xFFA066),
+        codex: hex(0x7E9CD8),
+        antigravity: hex(0x7AA89F),
+    },
+    Palette {
+        id: "sakura",
+        name: "Sakura",
+        dark: false,
+        style: Style::Rich,
+        bg: hex(0xFDF2F5),
+        sidebar: hex(0xFAE8EE),
+        surface: hex(0xFFFAFB),
+        surface2: hex(0xF7E1E8),
+        border: hex(0xF0D3DD),
+        text: hex(0x3D2A33),
+        text_dim: hex(0x7A5C69),
+        text_faint: hex(0xB496A3),
+        accent: hex(0xE0557F),
+        ok: hex(0x3E9B6E),
+        warn: hex(0xC98A1B),
+        danger: hex(0xD6334F),
+        claude: hex(0xD9683E),
+        codex: hex(0x5B6BD6),
+        antigravity: hex(0x2A9D8F),
+    },
+    Palette {
+        id: "high-contrast",
+        name: "High Contrast",
+        dark: true,
+        style: Style::Minimal,
+        bg: hex(0x000000),
+        sidebar: hex(0x000000),
+        surface: hex(0x000000),
+        surface2: hex(0x1A1A1A),
+        border: hex(0x8A8A8A),
+        text: hex(0xFFFFFF),
+        text_dim: hex(0xE0E0E0),
+        text_faint: hex(0xB3B3B3),
+        accent: hex(0xFFD60A),
+        ok: hex(0x00FF7F),
+        warn: hex(0xFFD60A),
+        danger: hex(0xFF4040),
+        claude: hex(0xFF9F43),
+        codex: hex(0x4DA3FF),
+        antigravity: hex(0x00E5D4),
+    },
 ];
 
+/// Themes loaded from the user's themes folder (see [`load_custom`]).
+static CUSTOM: RwLock<Vec<&'static Palette>> = RwLock::new(Vec::new());
+
+/// Built-in themes followed by the user's own.
+pub fn all() -> Vec<&'static Palette> {
+    let mut v: Vec<&'static Palette> = THEMES.iter().collect();
+    if let Ok(c) = CUSTOM.read() {
+        v.extend(c.iter().copied());
+    }
+    v
+}
+
+pub fn custom_count() -> usize {
+    CUSTOM.read().map(|c| c.len()).unwrap_or(0)
+}
+
 pub fn by_id(id: &str) -> &'static Palette {
-    THEMES.iter().find(|t| t.id == id).unwrap_or(&THEMES[0])
+    if let Some(t) = THEMES.iter().find(|t| t.id == id) {
+        return t;
+    }
+    CUSTOM.read().ok().and_then(|c| c.iter().copied().find(|t| t.id == id)).unwrap_or(&THEMES[0])
+}
+
+// ------------------------------------------------------------ custom themes
+
+/// `<config dir>/themes`: drop `*.json` theme files here.
+pub fn themes_dir() -> Option<PathBuf> {
+    crate::config::Config::dir().map(|d| d.join("themes"))
+}
+
+/// The on-disk format of a custom theme. Every field is optional: missing
+/// colours come from `base`, a built-in theme id.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ThemeFile {
+    pub name: String,
+    pub base: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dark: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub style: Option<Style>,
+    pub colors: BTreeMap<String, String>,
+}
+
+const COLOR_KEYS: [&str; 15] = [
+    "bg",
+    "sidebar",
+    "surface",
+    "surface2",
+    "border",
+    "text",
+    "text_dim",
+    "text_faint",
+    "accent",
+    "ok",
+    "warn",
+    "danger",
+    "claude",
+    "codex",
+    "antigravity",
+];
+
+impl Palette {
+    fn color_mut(&mut self, key: &str) -> Option<&mut Color32> {
+        Some(match key {
+            "bg" => &mut self.bg,
+            "sidebar" => &mut self.sidebar,
+            "surface" => &mut self.surface,
+            "surface2" => &mut self.surface2,
+            "border" => &mut self.border,
+            "text" => &mut self.text,
+            "text_dim" => &mut self.text_dim,
+            "text_faint" => &mut self.text_faint,
+            "accent" => &mut self.accent,
+            "ok" => &mut self.ok,
+            "warn" => &mut self.warn,
+            "danger" => &mut self.danger,
+            "claude" => &mut self.claude,
+            "codex" => &mut self.codex,
+            "antigravity" => &mut self.antigravity,
+            _ => return None,
+        })
+    }
+
+    /// This palette as a theme file, ready to tweak and share.
+    pub fn to_file(self) -> ThemeFile {
+        let mut copy = self;
+        let colors = COLOR_KEYS.iter().map(|k| (k.to_string(), to_hex(*copy.color_mut(k).expect("known key")))).collect();
+        // `base` must name a built-in theme; a custom one falls back to the neutral pair.
+        let base = if THEMES.iter().any(|t| t.id == self.id) {
+            self.id
+        } else if self.dark {
+            "minimal"
+        } else {
+            "minimal-light"
+        };
+        let name = if self.name.ends_with("(custom)") { self.name.to_string() } else { format!("{} (custom)", self.name) };
+        ThemeFile { name, base: base.into(), dark: Some(self.dark), style: Some(self.style), colors }
+    }
+}
+
+/// `#RRGGBB` or `#RRGGBBAA`.
+pub fn parse_hex(s: &str) -> Option<Color32> {
+    let h = s.trim().trim_start_matches('#');
+    let n = u32::from_str_radix(h, 16).ok()?;
+    match h.len() {
+        6 => Some(hex(n)),
+        8 => Some(Color32::from_rgba_unmultiplied((n >> 24) as u8, (n >> 16) as u8, (n >> 8) as u8, n as u8)),
+        _ => None,
+    }
+}
+
+pub fn to_hex(c: Color32) -> String {
+    format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b())
+}
+
+/// Turn a theme file into a palette. `id` comes from the file name.
+pub fn palette_from_file(id: &str, f: &ThemeFile) -> Result<Palette, String> {
+    let base = THEMES.iter().find(|t| t.id == f.base).copied().unwrap_or_else(|| {
+        // No (valid) base: start from a neutral theme of the right brightness.
+        if f.dark == Some(false) { *by_id("minimal-light") } else { *by_id("minimal") }
+    });
+    let mut p = base;
+    for (k, v) in &f.colors {
+        let slot = p.color_mut(k).ok_or_else(|| format!("unknown colour `{k}` (expected one of: {})", COLOR_KEYS.join(", ")))?;
+        *slot = parse_hex(v).ok_or_else(|| format!("`{k}`: `{v}` is not a #RRGGBB colour"))?;
+    }
+    if let Some(d) = f.dark {
+        p.dark = d;
+    }
+    if let Some(s) = f.style {
+        p.style = s;
+    }
+    let id = if THEMES.iter().any(|t| t.id == id) { format!("custom-{id}") } else { id.to_string() };
+    let name = if f.name.trim().is_empty() { id.clone() } else { f.name.trim().to_string() };
+    // Themes are loaded a handful of times per run at most, so leaking the
+    // strings to get `&'static str` keeps `Palette` simple and `Copy`.
+    p.id = Box::leak(id.into_boxed_str());
+    p.name = Box::leak(name.into_boxed_str());
+    Ok(p)
+}
+
+/// (Re)load every `*.json` in the themes folder. Returns how many loaded and
+/// a message per file that failed.
+pub fn load_custom() -> (usize, Vec<String>) {
+    let mut loaded = Vec::new();
+    let mut errors = Vec::new();
+    if let Some(entries) = themes_dir().and_then(|d| std::fs::read_dir(d).ok()) {
+        let mut paths: Vec<PathBuf> =
+            entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("json"))).collect();
+        paths.sort();
+        for path in paths {
+            let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("theme").to_lowercase().replace(' ', "-");
+            let file = path.file_name().and_then(|s| s.to_str()).unwrap_or_default().to_string();
+            let parsed = std::fs::read_to_string(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|s| serde_json::from_str::<ThemeFile>(&s).map_err(|e| e.to_string()))
+                .and_then(|f| palette_from_file(&stem, &f));
+            match parsed {
+                Ok(p) => loaded.push(&*Box::leak(Box::new(p))),
+                Err(e) => errors.push(format!("{file}: {e}")),
+            }
+        }
+    }
+    let n = loaded.len();
+    if let Ok(mut c) = CUSTOM.write() {
+        *c = loaded;
+    }
+    (n, errors)
+}
+
+/// Write `p` as an editable JSON file in the themes folder.
+pub fn export(p: &Palette) -> Result<PathBuf, String> {
+    let dir = themes_dir().ok_or("no config folder")?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let base = p.id.trim_start_matches("custom-");
+    let mut path = dir.join(format!("my-{base}.json"));
+    let mut n = 2;
+    while path.exists() {
+        path = dir.join(format!("my-{base}-{n}.json"));
+        n += 1;
+    }
+    let json = serde_json::to_string_pretty(&p.to_file()).map_err(|e| e.to_string())?;
+    std::fs::write(&path, json).map_err(|e| e.to_string())?;
+    Ok(path)
 }
 
 impl Palette {
@@ -362,6 +786,10 @@ impl Palette {
         } else {
             base
         }
+    }
+
+    pub fn minimal(&self) -> bool {
+        self.style == Style::Minimal
     }
 
     pub fn hover(&self) -> Color32 {
@@ -489,4 +917,61 @@ pub fn apply(ctx: &egui::Context, t: &Palette) {
         s.spacing.scroll.floating = true;
         s.interaction.selectable_labels = false;
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn theme_ids_are_unique() {
+        let mut ids: Vec<_> = THEMES.iter().map(|t| t.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), THEMES.len());
+    }
+
+    #[test]
+    fn custom_theme_overrides_base() {
+        let f: ThemeFile = serde_json::from_str(
+            r##"{ "name": "Ocean", "base": "nord", "style": "minimal", "colors": { "accent": "#00AAFF", "bg": "#001122" } }"##,
+        )
+        .unwrap();
+        let p = palette_from_file("ocean", &f).unwrap();
+        assert_eq!(p.name, "Ocean");
+        assert_eq!(p.accent, hex(0x00AAFF));
+        assert_eq!(p.bg, hex(0x001122));
+        assert_eq!(p.text, by_id("nord").text);
+        assert!(p.minimal());
+    }
+
+    #[test]
+    fn custom_theme_rejects_bad_input() {
+        let f: ThemeFile = serde_json::from_str(r##"{ "colors": { "accnt": "#000000" } }"##).unwrap();
+        assert!(palette_from_file("x", &f).is_err());
+        let f: ThemeFile = serde_json::from_str(r##"{ "colors": { "accent": "blue" } }"##).unwrap();
+        assert!(palette_from_file("x", &f).is_err());
+    }
+
+    #[test]
+    fn example_themes_load() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/themes");
+        let mut n = 0;
+        for entry in std::fs::read_dir(dir).unwrap().flatten() {
+            let text = std::fs::read_to_string(entry.path()).unwrap();
+            let f: ThemeFile = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{:?}: {e}", entry.path()));
+            palette_from_file("example", &f).unwrap_or_else(|e| panic!("{:?}: {e}", entry.path()));
+            n += 1;
+        }
+        assert!(n >= 3);
+    }
+
+    #[test]
+    fn export_round_trips() {
+        let p = *by_id("dracula");
+        let back = palette_from_file("my-dracula", &p.to_file()).unwrap();
+        assert_eq!(back.bg, p.bg);
+        assert_eq!(back.antigravity, p.antigravity);
+        assert_eq!(back.style, p.style);
+    }
 }

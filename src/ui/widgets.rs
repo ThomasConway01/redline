@@ -59,21 +59,29 @@ pub fn gauge(ui: &mut Ui, t: &Palette, a: GaugeArgs<'_>) -> Response {
     let d = a.diameter;
     let (rect, resp) = ui.allocate_exact_size(vec2(d, d * 0.86 + 4.0), Sense::hover());
     let p = ui.painter_at(rect.expand(12.0));
-    let th = (d * 0.068).clamp(5.0, 15.0);
-    let r = d / 2.0 - th * 1.25;
+    let minimal = t.minimal();
+    let th = if minimal { (d * 0.042).clamp(3.0, 9.0) } else { (d * 0.068).clamp(5.0, 15.0) };
+    let r = d / 2.0 - (d * 0.068).clamp(5.0, 15.0) * 1.25;
     let c = pos2(rect.center().x, rect.top() + d / 2.0);
 
     // Track.
     arc(&p, c, r, START, START + SWEEP, th, t.surface2, true);
 
-    // Red zone on the outside, just like a tachometer.
     let at = |pct: f32| START + SWEEP * (pct / 100.0).clamp(0.0, 1.0);
-    let zr = r + th * 0.5 + 4.0;
-    arc(&p, c, zr, at(a.warn_at), at(a.critical_at), 2.0, alpha(t.warn, 0.75), false);
-    arc(&p, c, zr, at(a.critical_at), at(100.0), 2.5, t.danger, false);
+    if minimal {
+        // Just a hairline where the redline starts.
+        let ang = at(a.critical_at);
+        let dir = vec2(ang.cos(), ang.sin());
+        p.line_segment([c + dir * (r + th), c + dir * (r + th + 5.0)], Stroke::new(1.5, alpha(t.danger, 0.8)));
+    } else {
+        // Red zone on the outside, just like a tachometer.
+        let zr = r + th * 0.5 + 4.0;
+        arc(&p, c, zr, at(a.warn_at), at(a.critical_at), 2.0, alpha(t.warn, 0.75), false);
+        arc(&p, c, zr, at(a.critical_at), at(100.0), 2.5, t.danger, false);
+    }
 
     // Ticks.
-    for i in 0..=20 {
+    for i in (0..=20).filter(|_| !minimal) {
         let f = i as f32 * 5.0;
         let ang = at(f);
         let major = i % 2 == 0;
@@ -95,14 +103,16 @@ pub fn gauge(ui: &mut Ui, t: &Palette, a: GaugeArgs<'_>) -> Response {
     if let Some(v) = shown {
         let col = t.level(v, a.color, a.warn_at, a.critical_at);
         let a1 = at(v);
-        if t.dark && v > 0.5 {
+        if t.dark && v > 0.5 && !minimal {
             arc(&p, c, r, START, a1, th * 2.6, alpha(col, 0.09), false);
             arc(&p, c, r, START, a1, th * 1.6, alpha(col, 0.12), false);
         }
         arc(&p, c, r, START, a1, th, col, true);
-        let end = c + vec2(a1.cos(), a1.sin()) * r;
-        p.circle_filled(end, th * 0.62, col);
-        p.circle_filled(end, th * 0.28, t.surface);
+        if !minimal {
+            let end = c + vec2(a1.cos(), a1.sin()) * r;
+            p.circle_filled(end, th * 0.62, col);
+            p.circle_filled(end, th * 0.28, t.surface);
+        }
     }
 
     // Read-out.

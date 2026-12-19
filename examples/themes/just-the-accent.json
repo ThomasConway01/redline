@@ -1,0 +1,8 @@
+{
+  "name": "Redline, but purple",
+  "base": "redline",
+  "colors": {
+    "accent": "#A78BFA",
+    "danger": "#F43F5E"
+  }
+}

@@ -8,14 +8,33 @@ use crate::model::{ProviderId, Status};
 use crate::providers;
 use crate::theme::{self, Palette, THEMES, alpha};
 
+pub const DISCORD_URL: &str = "https://discord.gg/R6eGdTGpnB";
+
 pub fn show(ui: &mut Ui, v: &mut View<'_>) {
     let t = v.t;
     page_header(ui, t, "Settings", "Make Redline yours. Changes save automatically.");
 
     card(ui, t, |ui| {
-        card_title(ui, t, "Theme", &format!("{} built in", THEMES.len()));
+        let custom = theme::custom_count();
+        let sub =
+            if custom > 0 { format!("{} built in · {custom} of your own", THEMES.len()) } else { format!("{} built in", THEMES.len()) };
+        card_title(ui, t, "Theme", &sub);
         theme_gallery(ui, t, v);
         ui.add_space(10.0);
+        row(ui, t, "Your own themes", "Export the current theme as JSON, change any colour, press Reload. Guide: docs/THEMES.md", |ui| {
+            if widgets::button(ui, t, "Reload", widgets::Kind::Ghost).clicked() {
+                v.act(Action::ReloadThemes);
+            }
+            if widgets::button(ui, t, "Export current", widgets::Kind::Ghost).clicked() {
+                v.act(Action::ExportTheme);
+            }
+            if let Some(dir) = theme::themes_dir()
+                && widgets::button(ui, t, "Open folder", widgets::Kind::Ghost).clicked()
+            {
+                let _ = std::fs::create_dir_all(&dir);
+                v.act(Action::Open(dir.display().to_string()));
+            }
+        });
         row(ui, t, "Interface scale", "Make everything bigger or smaller.", |ui| {
             let mut pct = (v.cfg.ui_scale * 100.0).round() as i32;
             let r = ui.add(egui::Slider::new(&mut pct, 80..=150).suffix("%").step_by(5.0).fixed_decimals(0));
@@ -80,6 +99,58 @@ pub fn show(ui: &mut Ui, v: &mut View<'_>) {
     ui.add_space(14.0);
 
     card(ui, t, |ui| {
+        card_title(ui, t, "Integrations", "Stream Deck, OBS, status bars, scripts and AI agents");
+        let desc = "Serve your usage at http://127.0.0.1 for other apps. Read-only, this computer only, no e-mails or tokens.";
+        row(ui, t, "Local API", desc, |ui| {
+            if widgets::toggle(ui, t, &mut v.cfg.api_enabled).changed() {
+                v.config_changed = true;
+            }
+        });
+        row(ui, t, "Port", "Change it if another app already uses this port.", |ui| {
+            let r = ui.add(egui::DragValue::new(&mut v.cfg.api_port).range(1024..=65535).speed(1));
+            if r.drag_stopped() || r.lost_focus() {
+                v.config_changed = true;
+            }
+        });
+        match (v.api_running, &v.api_error) {
+            (Some(port), _) => {
+                let base = format!("http://127.0.0.1:{port}");
+                ui.horizontal_wrapped(|ui| {
+                    widgets::pill(ui, "RUNNING", t.ok, alpha(t.ok, 0.14));
+                    ui.label(RichText::new(&base).monospace().color(t.text));
+                    if widgets::button(ui, t, "Copy URL", widgets::Kind::Ghost).clicked() {
+                        ui.ctx().copy_text(base.clone());
+                        v.act(Action::Toast("API address copied".into()));
+                    }
+                    if widgets::button(ui, t, "Try it", widgets::Kind::Ghost).clicked() {
+                        v.act(Action::Open(format!("{base}/v1/usage")));
+                    }
+                    if widgets::button(ui, t, "OBS overlay", widgets::Kind::Ghost).clicked() {
+                        v.act(Action::Open(format!("{base}/v1/overlay")));
+                    }
+                });
+            }
+            (None, Some(e)) if v.cfg.api_enabled => {
+                ui.label(RichText::new(format!("Not running: {e}. Pick another port.")).color(t.warn));
+            }
+            _ => {}
+        }
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            if widgets::button(ui, t, "Stream Deck plugin", widgets::Kind::Ghost).clicked() {
+                v.act(Action::Open(format!("{}/tree/main/integrations/streamdeck", crate::REPO_URL)));
+            }
+            if widgets::button(ui, t, "API docs", widgets::Kind::Ghost).clicked() {
+                v.act(Action::Open(format!("{}/blob/main/docs/API.md", crate::REPO_URL)));
+            }
+            if widgets::button(ui, t, "Use with AI agents (MCP)", widgets::Kind::Ghost).clicked() {
+                v.act(Action::Open(format!("{}/blob/main/docs/MCP.md", crate::REPO_URL)));
+            }
+        });
+    });
+    ui.add_space(14.0);
+
+    card(ui, t, |ui| {
         card_title(ui, t, "About", "");
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::hover());
@@ -93,6 +164,9 @@ pub fn show(ui: &mut Ui, v: &mut View<'_>) {
         ui.horizontal(|ui| {
             if widgets::button(ui, t, "GitHub", widgets::Kind::Ghost).clicked() {
                 v.act(Action::Open(crate::REPO_URL.into()));
+            }
+            if widgets::button(ui, t, "Discord", widgets::Kind::Ghost).clicked() {
+                v.act(Action::Open(DISCORD_URL.into()));
             }
             if widgets::button(ui, t, "Report a bug", widgets::Kind::Ghost).clicked() {
                 v.act(Action::Open(format!("{}/issues/new/choose", crate::REPO_URL)));
@@ -129,10 +203,10 @@ fn theme_gallery(ui: &mut Ui, t: &Palette, v: &mut View<'_>) {
     let h = 96.0;
     let gap = 12.0;
     let per_row = (((ui.available_width() + gap) / (w + gap)).floor() as usize).max(1);
-    for chunk in THEMES.chunks(per_row) {
+    for chunk in theme::all().chunks(per_row) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = gap;
-            for p in chunk {
+            for &p in chunk {
                 let (rect, resp) = ui.allocate_exact_size(vec2(w, h + 22.0), Sense::click());
                 let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                 let sel = v.cfg.theme == p.id;

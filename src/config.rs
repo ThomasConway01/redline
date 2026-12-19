@@ -34,6 +34,9 @@ pub struct Config {
     pub warn_at: f32,
     pub critical_at: f32,
     pub history_days: u32,
+    /// Serve usage on http://127.0.0.1:{api_port} (Stream Deck, OBS, scripts).
+    pub api_enabled: bool,
+    pub api_port: u16,
     pub claude: ProviderSettings,
     pub codex: ProviderSettings,
     pub antigravity: ProviderSettings,
@@ -50,6 +53,8 @@ impl Default for Config {
             warn_at: 80.0,
             critical_at: 95.0,
             history_days: 30,
+            api_enabled: false,
+            api_port: crate::api::DEFAULT_PORT,
             claude: ProviderSettings::default(),
             codex: ProviderSettings::default(),
             antigravity: ProviderSettings::default(),
@@ -74,8 +79,10 @@ impl Config {
         }
     }
 
+    /// `REDLINE_CONFIG_DIR` if set (portable installs, testing), otherwise
+    /// `%APPDATA%\Redline`, `~/Library/Application Support/Redline` or `~/.config/Redline`.
     pub fn dir() -> Option<PathBuf> {
-        dirs::config_dir().map(|d| d.join("Redline"))
+        std::env::var_os("REDLINE_CONFIG_DIR").map(PathBuf::from).or_else(|| dirs::config_dir().map(|d| d.join("Redline")))
     }
 
     fn path() -> Option<PathBuf> {

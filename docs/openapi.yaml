@@ -1,0 +1,308 @@
+openapi: 3.1.0
+info:
+  title: Redline local API
+  version: "1"
+  summary: Live AI coding usage limits (Claude Code, OpenAI Codex, Google Antigravity) from the Redline desktop app.
+  description: |
+    Served by the Redline app on 127.0.0.1 when **Settings → Integrations → Local API** is on
+    (or the app was started with `--api`). Read-only, loopback only, no personal data.
+    Human docs: https://github.com/ThomasConway01/redline/blob/main/docs/API.md
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://127.0.0.1:8276
+    description: Default port (configurable in Settings)
+tags:
+  - name: usage
+  - name: history
+  - name: images
+  - name: control
+paths:
+  /v1/health:
+    get:
+      summary: Is Redline running?
+      operationId: getHealth
+      tags: [control]
+      responses:
+        "200":
+          description: Running
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, const: true }
+                  version: { type: string, examples: ["0.2.0"] }
+  /v1/usage:
+    get:
+      summary: Live limits for every tool
+      operationId: getUsage
+      tags: [usage]
+      responses:
+        "200":
+          description: Usage for all providers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Usage" }
+  /v1/usage/{id}:
+    get:
+      summary: Live limits for one tool
+      operationId: getProviderUsage
+      tags: [usage]
+      parameters:
+        - $ref: "#/components/parameters/ProviderId"
+      responses:
+        "200":
+          description: One provider
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Provider" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/history:
+    get:
+      summary: Token usage from local logs
+      operationId: getHistory
+      tags: [history]
+      parameters:
+        - name: days
+          in: query
+          description: Days back, including today
+          schema: { type: integer, minimum: 1, maximum: 400, default: 30 }
+      responses:
+        "200":
+          description: History summary. Only `ready` is present while the first scan runs.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/History" }
+  /v1/text:
+    get:
+      summary: One-line summary for status bars
+      operationId: getText
+      tags: [usage]
+      responses:
+        "200":
+          description: e.g. `Claude 68% · Codex 34% · Antigravity 91%`
+          content:
+            text/plain:
+              schema: { type: string }
+  /v1/text/{id}:
+    get:
+      summary: One tool's headline percentage as plain text
+      operationId: getProviderText
+      tags: [usage]
+      parameters:
+        - $ref: "#/components/parameters/ProviderId"
+      responses:
+        "200":
+          description: e.g. `68%`, `signed out`, `not installed`
+          content:
+            text/plain:
+              schema: { type: string }
+        "404":
+          description: Unknown provider
+  /v1/key/{file}:
+    get:
+      summary: Square gauge image (Stream Deck and other button decks)
+      operationId: getKeyImage
+      tags: [images]
+      parameters:
+        - name: file
+          in: path
+          required: true
+          description: "`{id}.svg`, e.g. `claude.svg` or `top.svg`"
+          schema: { type: string, pattern: "^(claude|codex|antigravity|top)\\.svg$" }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 36, maximum: 512, default: 144 }
+        - name: limit
+          in: query
+          description: A limit id, or the part after its last dot (`weekly`, `opus`). Defaults to the busiest limit.
+          schema: { type: string }
+        - $ref: "#/components/parameters/Theme"
+      responses:
+        "200":
+          description: SVG image
+          content:
+            image/svg+xml:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/badge/{file}:
+    get:
+      summary: Small shields-style badge
+      operationId: getBadge
+      tags: [images]
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema: { type: string, pattern: "^(claude|codex|antigravity|top)\\.svg$" }
+        - $ref: "#/components/parameters/Theme"
+      responses:
+        "200":
+          description: SVG image
+          content:
+            image/svg+xml:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/overlay:
+    get:
+      summary: Transparent HTML overlay for OBS Browser Sources
+      operationId: getOverlay
+      tags: [images]
+      parameters:
+        - name: providers
+          in: query
+          description: Comma-separated provider ids to show
+          schema: { type: string, examples: ["claude,codex"] }
+        - name: bg
+          in: query
+          description: Any value adds a solid background
+          schema: { type: string }
+        - $ref: "#/components/parameters/Theme"
+      responses:
+        "200":
+          description: HTML page that polls /v1/usage every 5 s
+          content:
+            text/html:
+              schema: { type: string }
+  /v1/refresh:
+    post:
+      summary: Re-read every tool now (at most once per 15 s)
+      operationId: refresh
+      tags: [control]
+      responses:
+        "202":
+          description: Refresh started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, const: true }
+                  message: { type: string }
+        "429":
+          description: Refreshed moments ago
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, const: false }
+                  message: { type: string }
+                  retry_after_secs: { type: integer }
+components:
+  parameters:
+    ProviderId:
+      name: id
+      in: path
+      required: true
+      description: A provider, or `top` for whichever enabled provider is closest to a limit
+      schema: { type: string, enum: [claude, codex, antigravity, top] }
+    Theme:
+      name: theme
+      in: query
+      description: A built-in or custom theme id (see `redline --list-themes`). Defaults to the app's theme.
+      schema: { type: string, examples: [redline, minimal, nord] }
+  responses:
+    NotFound:
+      description: Unknown path or provider
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string }
+  schemas:
+    Usage:
+      type: object
+      required: [app, version, demo, generated_at, thresholds, providers]
+      properties:
+        app: { type: string, const: redline }
+        version: { type: string }
+        demo: { type: boolean, description: True when Redline runs with simulated data }
+        generated_at: { type: string, format: date-time }
+        thresholds:
+          type: object
+          properties:
+            warn: { type: number, description: "Percent at which `level` becomes `warn`" }
+            critical: { type: number, description: "Percent at which `level` becomes `critical`" }
+        providers:
+          type: array
+          items: { $ref: "#/components/schemas/Provider" }
+    Provider:
+      type: object
+      required: [id, name, vendor, enabled, status, limits, source, offline, fetched_at]
+      properties:
+        id: { type: string, enum: [claude, codex, antigravity] }
+        name: { type: string, examples: [Claude] }
+        vendor: { type: string, examples: [Anthropic] }
+        enabled: { type: boolean }
+        status: { type: string, enum: [ok, loading, signed_out, expired, not_installed, error] }
+        error: { type: [string, "null"] }
+        plan: { type: [string, "null"], examples: ["Max 20x", Plus, Ultra] }
+        headline:
+          description: The busiest limit
+          oneOf:
+            - $ref: "#/components/schemas/Limit"
+            - type: "null"
+        limits:
+          type: array
+          items: { $ref: "#/components/schemas/Limit" }
+        source: { type: string, description: Where the numbers came from }
+        offline: { type: boolean, description: True when showing the last known values after a failed fetch }
+        fetched_at: { type: string, format: date-time }
+    Limit:
+      type: object
+      required: [id, label, used_pct, remaining_pct, level]
+      properties:
+        id: { type: string, examples: [claude.session, codex.codex.primary, antigravity.gemini-weekly] }
+        label: { type: string, examples: [Session, "Weekly · Opus"] }
+        group: { type: [string, "null"], examples: [Gemini, "Claude & GPT"] }
+        used_pct: { type: number, minimum: 0, maximum: 100 }
+        remaining_pct: { type: number, minimum: 0, maximum: 100 }
+        level: { type: string, enum: [ok, warn, critical] }
+        resets_at: { type: [string, "null"], format: date-time }
+        resets_in_secs: { type: [integer, "null"] }
+        window_mins: { type: [integer, "null"], description: "300 = 5 hours, 10080 = 1 week" }
+    History:
+      type: object
+      required: [ready]
+      properties:
+        ready: { type: boolean }
+        days: { type: integer }
+        tokens: { type: integer }
+        tokens_by_provider:
+          type: object
+          additionalProperties: { type: integer }
+        requests: { type: integer }
+        api_value_usd: { type: number, description: Claude usage priced at public API rates }
+        active_days: { type: integer }
+        streak_days: { type: integer }
+        today:
+          type: object
+          properties:
+            tokens: { type: integer }
+            requests: { type: integer }
+            api_value_usd: { type: number }
+        models:
+          type: array
+          items:
+            type: object
+            properties:
+              provider: { type: string }
+              model: { type: string }
+              tokens: { type: integer }
+              requests: { type: integer }
+              api_value_usd: { type: number }
+        series:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string, format: date }
+              tokens: { type: integer }
+              by_provider:
+                type: object
+                additionalProperties: { type: integer }
+              api_value_usd: { type: number }

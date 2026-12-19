@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use egui::{Align2, Color32, CornerRadius, Frame, Key, Margin, RichText, Sense, Stroke, StrokeKind, Ui, ViewportCommand, pos2, vec2};
 
 use crate::LaunchArgs;
+use crate::api;
 use crate::config::Config;
 use crate::demo;
 use crate::format;
@@ -15,7 +16,7 @@ use crate::history::{Report, Scanner};
 use crate::model::{PROVIDERS, ProviderId, Snapshot, Status};
 use crate::notify::Notifier;
 use crate::providers;
-use crate::theme::{self, Palette, THEMES, alpha};
+use crate::theme::{self, Palette, alpha};
 use crate::ui::history::Range;
 use crate::ui::widgets::{self, Icon};
 use crate::ui::{self, Action, Page, View};
@@ -53,11 +54,19 @@ pub struct RedlineApp {
     shot_requested: bool,
     loaded_at: Option<Instant>,
     shot_done: Arc<AtomicBool>,
+    api: Option<api::Server>,
+    api_state: api::SharedState,
+    api_error: Option<(u16, String)>,
+    api_key: String,
+    api_dirty: bool,
+    api_refresh_tx: Sender<()>,
+    api_refresh_rx: Receiver<()>,
 }
 
 impl RedlineApp {
     pub fn new(cc: &eframe::CreationContext<'_>, args: LaunchArgs) -> Self {
         theme::install_fonts(&cc.egui_ctx);
+        let (_, theme_errors) = theme::load_custom();
         let mut cfg = Config::load();
         if let Some(t) = &args.theme {
             cfg.theme = t.clone();
@@ -71,6 +80,7 @@ impl RedlineApp {
         };
         cc.egui_ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(vec2(720.0, 520.0)));
         let page = args.page.as_deref().and_then(Page::from_name).unwrap_or(Page::Overview);
+        let (api_refresh_tx, api_refresh_rx) = mpsc::channel();
         let mut app = Self {
             cfg,
             page,
@@ -98,8 +108,18 @@ impl RedlineApp {
             shot_requested: false,
             loaded_at: None,
             shot_done: Arc::new(AtomicBool::new(false)),
+            api: None,
+            api_state: Default::default(),
+            api_error: None,
+            api_key: String::new(),
+            api_dirty: true,
+            api_refresh_tx,
+            api_refresh_rx,
             args,
         };
+        if let Some(e) = theme_errors.first() {
+            app.toast(format!("Theme file skipped: {e}"));
+        }
         if app.args.mini {
             app.pending.push(Action::ToggleMini);
         }
@@ -131,6 +151,7 @@ impl RedlineApp {
 
     fn receive(&mut self) {
         while let Ok(msg) = self.rx.try_recv() {
+            self.api_dirty = true;
             match msg {
                 Msg::History(r) => {
                     self.history = r;
@@ -239,7 +260,80 @@ impl RedlineApp {
                 }
             }
             Action::Toast(m) => self.toast(m),
+            Action::ReloadThemes => {
+                let (n, errors) = theme::load_custom();
+                self.applied = None;
+                self.api_dirty = true;
+                match errors.first() {
+                    Some(e) => self.toast(format!("Loaded {n} custom theme(s). Skipped {e}")),
+                    None => self.toast(format!("Loaded {n} custom theme(s)")),
+                }
+            }
+            Action::ExportTheme => match theme::export(self.palette()) {
+                Ok(path) => {
+                    let (_, _) = theme::load_custom();
+                    if let Some(dir) = path.parent() {
+                        let dir = dir.display().to_string();
+                        std::thread::spawn(move || {
+                            let _ = open::that(dir);
+                        });
+                    }
+                    self.toast(format!(
+                        "Saved {}. Edit it, then press Reload.",
+                        path.file_name().and_then(|f| f.to_str()).unwrap_or("theme")
+                    ));
+                }
+                Err(e) => self.toast(format!("Couldn't export theme: {e}")),
+            },
         }
+    }
+
+    /// Keep the local API server in line with the settings and feed it fresh data.
+    fn sync_api(&mut self, ctx: &egui::Context) {
+        let want = (self.cfg.api_enabled || self.args.api).then_some(self.cfg.api_port);
+        if want != self.api.as_ref().map(|s| s.port) {
+            self.api = None;
+            match want {
+                Some(port) if self.api_error.as_ref().is_none_or(|(p, _)| *p != port) => {
+                    match api::Server::start(port, self.api_state.clone(), self.api_refresh_tx.clone(), ctx.clone()) {
+                        Ok(server) => {
+                            self.api = Some(server);
+                            self.api_error = None;
+                            self.api_dirty = true;
+                        }
+                        Err(e) => {
+                            self.toast(e.clone());
+                            self.api_error = Some((port, e));
+                        }
+                    }
+                }
+                Some(_) => {}
+                None => self.api_error = None,
+            }
+        }
+        while self.api_refresh_rx.try_recv().is_ok() {
+            self.pending.push(Action::Refresh(None));
+        }
+        if self.api.is_none() {
+            return;
+        }
+        let enabled = ProviderId::ALL.map(|p| self.cfg.provider(p).enabled);
+        let key = format!("{}|{}|{}|{enabled:?}", self.cfg.theme, self.cfg.warn_at, self.cfg.critical_at);
+        if !self.api_dirty && key == self.api_key {
+            return;
+        }
+        if let Ok(mut s) = self.api_state.write() {
+            s.snaps = self.snaps.to_vec();
+            s.enabled = enabled;
+            s.history = self.history.clone();
+            s.history_ready = self.history_ready;
+            s.palette = self.palette();
+            s.warn_at = self.cfg.warn_at;
+            s.critical_at = self.cfg.critical_at;
+            s.demo = self.args.demo;
+        }
+        self.api_key = key;
+        self.api_dirty = false;
     }
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
@@ -258,8 +352,9 @@ impl RedlineApp {
                 Key::R => Action::Refresh(None),
                 Key::M => Action::ToggleMini,
                 Key::T => {
-                    let idx = THEMES.iter().position(|t| t.id == self.cfg.theme).unwrap_or(0);
-                    let next = THEMES[(idx + 1) % THEMES.len()];
+                    let all = theme::all();
+                    let idx = all.iter().position(|t| t.id == self.cfg.theme).unwrap_or(0);
+                    let next = all[(idx + 1) % all.len()];
                     self.cfg.theme = next.id.into();
                     self.cfg.save();
                     Action::Toast(format!("Theme: {}", next.name))
@@ -362,6 +457,7 @@ impl eframe::App for RedlineApp {
             self.applied = Some(key);
         }
         self.receive();
+        self.sync_api(ctx);
         if !self.args.demo {
             let now = Instant::now();
             for id in ProviderId::ALL {
@@ -392,6 +488,8 @@ impl eframe::App for RedlineApp {
         let busy = self.busy;
         let demo = self.args.demo;
         let history = self.history.clone();
+        let api_running = self.api.as_ref().map(|s| s.port);
+        let api_error = self.api_error.as_ref().map(|(_, e)| e.clone());
         let Self { cfg, snaps, errors, page, range, confirm_sign_out, mini, history_ready, .. } = self;
         let mut view = View {
             t,
@@ -404,6 +502,8 @@ impl eframe::App for RedlineApp {
             actions: Vec::new(),
             demo,
             config_changed: false,
+            api_running,
+            api_error,
         };
 
         if *mini {

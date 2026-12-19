@@ -2,7 +2,8 @@
 
     python scripts/make_icon.py
 
-Requires Pillow. Outputs assets/icon-1024.png, assets/icon-256.png, assets/icon.ico.
+Requires Pillow. Outputs assets/icon-1024.png, assets/icon-256.png, assets/icon.ico
+and the Stream Deck plugin images in integrations/streamdeck/.
 """
 
 import math
@@ -84,13 +85,44 @@ def render():
     return img.resize((1024, 1024), Image.LANCZOS)
 
 
+def glyph(size):
+    """Monochrome white gauge glyph on transparent, for Stream Deck lists."""
+    s = size * 8
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c, r, th = (s / 2, s * 0.56), s * 0.38, int(s * 0.12)
+    arc(d, c, r, 135, 405, th, (255, 255, 255, 255))
+    a = math.radians(135 + 270 * 0.85)
+    tip = (c[0] + math.cos(a) * r * 0.8, c[1] + math.sin(a) * r * 0.8)
+    d.line([c, tip], fill=(255, 255, 255, 255), width=int(th * 0.8))
+    d.ellipse((c[0] - th, c[1] - th, c[0] + th, c[1] + th), fill=(255, 255, 255, 255))
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def streamdeck(icon):
+    """Images for integrations/streamdeck (sizes from Elgato's manifest docs)."""
+    out = ROOT / "integrations" / "streamdeck" / "dev.redline.usage.sdPlugin" / "imgs"
+    out.mkdir(parents=True, exist_ok=True)
+    icon.resize((256, 256), Image.LANCZOS).save(out / "plugin-icon.png")
+    icon.resize((512, 512), Image.LANCZOS).save(out / "plugin-icon@2x.png")
+    for name, size in (("category", 28), ("action", 20)):
+        glyph(size).save(out / f"{name}.png")
+        glyph(size * 2).save(out / f"{name}@2x.png")
+    for name, size in (("key", 72), ("key@2x", 144)):
+        key = Image.new("RGBA", (size, size), BG_BOTTOM + (255,))
+        logo = icon.resize((int(size * 0.8), int(size * 0.8)), Image.LANCZOS)
+        key.alpha_composite(logo, (int(size * 0.1), int(size * 0.1)))
+        key.save(out / f"{name}.png")
+
+
 def main():
     icon = render()
     assets = ROOT / "assets"
     icon.save(assets / "icon-1024.png")
     icon.resize((256, 256), Image.LANCZOS).save(assets / "icon-256.png")
     icon.save(assets / "icon.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-    print("wrote", ", ".join(p.name for p in assets.glob("icon*")))
+    streamdeck(icon)
+    print("wrote", ", ".join(p.name for p in assets.glob("icon*")), "+ Stream Deck images")
 
 
 if __name__ == "__main__":

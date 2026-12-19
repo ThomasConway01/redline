@@ -65,11 +65,24 @@ cargo run -- --demo --screenshot out.png  # render one frame to a PNG and exit
 ```
 
 `python scripts/screenshots.py` regenerates every image in `docs/images`
-from `--demo` data. It needs Pillow. `python scripts/make_icon.py` re-renders
-the app icon.
+(pages, theme gallery, theme GIF and the social preview card) from `--demo`
+data with an empty temporary config. It needs Pillow.
+`python scripts/make_icon.py` re-renders the app icon and the Stream Deck images.
+
+Set `REDLINE_CONFIG_DIR=/some/folder` to run with a separate config (handy for
+testing custom themes without touching your own settings).
+
+## Stream Deck plugin
+
+```sh
+python scripts/pack_streamdeck.py      # writes target/Redline.streamDeckPlugin
+```
+
+See [integrations/streamdeck](../integrations/streamdeck) for linking the
+plugin folder during development.
 
 ## Releasing
 
 1. Bump `version` in `Cargo.toml` and add a section to `CHANGELOG.md`.
 2. Commit, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
-3. The **Release** workflow builds Windows (x64, ARM64), macOS (universal `.dmg`) and Linux, writes `SHA256SUMS.txt`, and publishes a GitHub Release with that changelog section as the notes.
+3. The **Release** workflow builds Windows (x64, ARM64), macOS (universal `.dmg`), Linux and the Stream Deck plugin, writes `SHA256SUMS.txt`, and publishes a GitHub Release with that changelog section as the notes.

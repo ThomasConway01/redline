@@ -53,6 +53,8 @@ pub enum Action {
     ToggleMini,
     Rescan,
     Toast(String),
+    ReloadThemes,
+    ExportTheme,
 }
 
 /// Everything a page needs to draw itself.
@@ -67,6 +69,9 @@ pub struct View<'a> {
     pub actions: Vec<Action>,
     pub demo: bool,
     pub config_changed: bool,
+    /// Port the local API is serving on, if it's running.
+    pub api_running: Option<u16>,
+    pub api_error: Option<String>,
 }
 
 impl View<'_> {
@@ -87,7 +92,7 @@ pub fn card<R>(ui: &mut Ui, t: &Palette, add: impl FnOnce(&mut Ui) -> R) -> R {
     Frame::new()
         .fill(t.surface)
         .stroke(Stroke::new(1.0, t.border))
-        .corner_radius(CornerRadius::same(16))
+        .corner_radius(CornerRadius::same(if t.minimal() { 10 } else { 16 }))
         .inner_margin(Margin::same(20))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());

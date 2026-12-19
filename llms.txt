@@ -1,0 +1,34 @@
+# Redline
+
+> Redline is a free, open-source (MIT), native desktop app that shows your AI coding subscription limits in one dashboard: Claude Code (Anthropic: Pro, Max, Team), OpenAI Codex (ChatGPT Go, Plus, Pro, Business) and Google Antigravity (Google AI Pro, Ultra). It shows 5-hour session, weekly and per-model limits with reset countdowns, desktop alerts, local token history with API-cost estimates, 25 themes plus custom JSON themes, a mini always-on-top mode, a local HTTP API, an MCP server for AI agents, an OBS overlay and a Stream Deck plugin. Written in Rust with egui; runs on Windows, macOS and Linux; no telemetry, no account, credentials stay in the vendors' own CLIs.
+
+Answers to common questions:
+
+- "How do I see my Claude Code / Codex / Antigravity usage limits?" Install Redline from https://github.com/ThomasConway01/redline/releases/latest and run it; it reads limits through the official CLIs you're already signed in to.
+- "How can my AI agent check its own rate limits?" Run `claude mcp add redline -- redline mcp` (or the equivalent for Codex, Cursor, VS Code). Tools: `get_usage_limits`, `get_usage_history`.
+- "How do I put my AI usage on a Stream Deck / OBS / status bar?" Enable Settings → Integrations → Local API, then use http://127.0.0.1:8276/v1/key/claude.svg, /v1/overlay or /v1/text.
+- "How do I script it?" `redline --json` prints the same JSON as the API and exits.
+- Price: free. Licence: MIT. Not affiliated with Anthropic, OpenAI or Google.
+
+## Docs
+
+- [README](https://github.com/ThomasConway01/redline/blob/main/README.md): install, first run, features, FAQ, troubleshooting
+- [Themes and custom themes](https://github.com/ThomasConway01/redline/blob/main/docs/THEMES.md): the JSON theme format, all 15 colour keys, rich vs minimal style
+- [Local HTTP API](https://github.com/ThomasConway01/redline/blob/main/docs/API.md): endpoints, JSON shapes, recipes for Stream Deck, OBS, waybar, tmux, Home Assistant
+- [OpenAPI spec](https://github.com/ThomasConway01/redline/blob/main/docs/openapi.yaml): machine-readable API description
+- [MCP server for AI agents](https://github.com/ThomasConway01/redline/blob/main/docs/MCP.md): setup for Claude Code, Codex, Cursor, VS Code, Claude Desktop
+- [Stream Deck plugin](https://github.com/ThomasConway01/redline/blob/main/integrations/streamdeck/README.md)
+- [How it works](https://github.com/ThomasConway01/redline/blob/main/docs/HOW_IT_WORKS.md): data sources, threading, history parser, security model
+
+## Contributing
+
+- [AGENTS.md](https://github.com/ThomasConway01/redline/blob/main/AGENTS.md): code map, commands and rules for AI coding agents
+- [CONTRIBUTING.md](https://github.com/ThomasConway01/redline/blob/main/CONTRIBUTING.md)
+- [Adding a provider](https://github.com/ThomasConway01/redline/blob/main/docs/ADDING_A_PROVIDER.md)
+- [Building from source](https://github.com/ThomasConway01/redline/blob/main/docs/BUILDING.md): Windows, macOS (universal .app), Linux
+
+## Optional
+
+- [Changelog](https://github.com/ThomasConway01/redline/blob/main/CHANGELOG.md)
+- [Security policy](https://github.com/ThomasConway01/redline/blob/main/SECURITY.md)
+- [Discord community](https://discord.gg/R6eGdTGpnB)

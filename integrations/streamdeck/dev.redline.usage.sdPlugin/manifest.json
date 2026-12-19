@@ -1,0 +1,58 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "dev.redline.usage",
+  "Name": "Redline",
+  "Version": "0.2.0.0",
+  "Author": "Redline contributors",
+  "Description": "Live Claude, Codex and Antigravity usage limits on your keys. Needs the Redline app running with Settings → Integrations → Local API turned on.",
+  "URL": "https://github.com/ThomasConway01/redline",
+  "Icon": "imgs/plugin-icon",
+  "Category": "Redline",
+  "CategoryIcon": "imgs/category",
+  "CodePath": "bin/plugin.js",
+  "Nodejs": { "Version": "24" },
+  "SDKVersion": 2,
+  "Software": { "MinimumVersion": "7.1" },
+  "OS": [
+    { "Platform": "windows", "MinimumVersion": "10" },
+    { "Platform": "mac", "MinimumVersion": "12" }
+  ],
+  "Actions": [
+    {
+      "UUID": "dev.redline.usage.top",
+      "Name": "Closest to a limit",
+      "Tooltip": "Whichever tool is nearest its limit. Press to refresh.",
+      "Icon": "imgs/action",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "States": [{ "Image": "imgs/key", "ShowTitle": false }]
+    },
+    {
+      "UUID": "dev.redline.usage.claude",
+      "Name": "Claude usage",
+      "Tooltip": "Claude's busiest limit and when it resets. Press to refresh.",
+      "Icon": "imgs/action",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "States": [{ "Image": "imgs/key", "ShowTitle": false }]
+    },
+    {
+      "UUID": "dev.redline.usage.codex",
+      "Name": "Codex usage",
+      "Tooltip": "Codex's busiest limit and when it resets. Press to refresh.",
+      "Icon": "imgs/action",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "States": [{ "Image": "imgs/key", "ShowTitle": false }]
+    },
+    {
+      "UUID": "dev.redline.usage.antigravity",
+      "Name": "Antigravity usage",
+      "Tooltip": "Antigravity's busiest limit and when it resets. Press to refresh.",
+      "Icon": "imgs/action",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "States": [{ "Image": "imgs/key", "ShowTitle": false }]
+    }
+  ]
+}

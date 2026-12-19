@@ -3,6 +3,9 @@
 Thanks for helping! Redline is small on purpose: one crate, no async runtime,
 no codegen. Most changes touch one or two files.
 
+Questions, half-formed ideas or want to say what you're working on? Come and chat in
+**[Discord](https://discord.gg/R6eGdTGpnB)**. It's the fastest way to get help.
+
 ## Quick start
 
 ```sh
@@ -11,11 +14,17 @@ cargo run -- --demo
 ```
 
 `--demo` gives you realistic fake data, so you can work on the UI without any
-accounts. [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) has a map of the code.
+accounts. [AGENTS.md](AGENTS.md) has a map of the code and the rules in one page
+(it's written for AI coding agents, but it's the quickest tour for humans too), and
+[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) explains the design.
+
+Using Claude Code, Codex, Cursor or Copilot to help? They pick up `AGENTS.md`, `CLAUDE.md` and
+`.github/copilot-instructions.md` automatically. Please still read and test what they write.
 
 ## Good first contributions
 
-- **A theme.** Add a `Palette` to `THEMES` in `src/theme.rs`. Check it with `cargo run -- --demo --theme your-id`, in both the overview and history pages.
+- **A theme.** No Rust needed: make one as a JSON file ([guide](docs/THEMES.md)) and add it to `examples/themes/`. To make it a built-in, add a `Palette` to `THEMES` in `src/theme.rs` and check it with `cargo run -- --demo --theme your-id`, in both the overview and history pages.
+- **An integration.** A widget, status-bar module or plugin that uses the [local API](docs/API.md). Small ones can live in `integrations/`.
 - **A provider.** Follow [docs/ADDING_A_PROVIDER.md](docs/ADDING_A_PROVIDER.md).
 - **Model prices.** Keep `src/pricing.rs` in sync with the public price list, and add a test for each new model.
 - **Platform polish.** Linux terminals, macOS details, HiDPI quirks.

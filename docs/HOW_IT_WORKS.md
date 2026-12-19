@@ -114,3 +114,53 @@ egui redraws only when something changes: input, a background result, or a
 once-a-second tick for countdowns. The gauges are custom-painted
 (`ui/widgets.rs`) from arcs, ticks and a soft glow, so they stay crisp at any
 DPI and in every theme.
+
+## Themes
+
+A `Palette` (`theme.rs`) is 15 colours plus `dark` and `style` (`Rich` or
+`Minimal`). The 25 built-ins are `const` data. Custom themes are JSON files in
+`<config dir>/themes`: `load_custom()` reads them at start-up and on **Reload**,
+starts each one from its `base` palette and overrides the listed colours.
+`by_id()` looks up built-ins first, then custom themes. Widgets read
+`palette.minimal()` to decide between the glowing tachometer and the flat gauge.
+The file format is documented for users in [THEMES.md](THEMES.md).
+
+## Local API
+
+`api.rs` is a deliberately small HTTP/1.1 server on `std::net::TcpListener`
+(no framework, no async). It runs on its own thread only while
+**Settings → Integrations → Local API** is on, and binds `127.0.0.1` only.
+
+- The UI thread publishes a copy of the current snapshots, history, theme and
+  thresholds into a shared `RwLock` whenever something changes (`sync_api` in
+  `app.rs`). Requests read that copy; they never block the UI or call vendors.
+- Requests whose `Host` header isn't a loopback name are refused (DNS-rebinding
+  protection). There are no CORS headers, so other websites can't read it.
+- `POST /v1/refresh` sends a signal back to the UI thread through a channel,
+  at most once per 15 seconds.
+- Key images, badges and the OBS overlay are generated as SVG/HTML from the
+  active palette, so they always match the app.
+
+The endpoints are documented in [API.md](API.md) and [openapi.yaml](openapi.yaml).
+
+## Headless modes
+
+`headless.rs` serves two entry points that never open a window:
+
+- `redline --json` fetches every enabled provider in parallel, prints the same
+  JSON as `/v1/usage`, and exits.
+- `redline mcp` is a Model Context Protocol server: newline-delimited JSON-RPC
+  2.0 on stdin/stdout, with logs on stderr. It exposes `get_usage_limits`
+  (cached for 30 s) and `get_usage_history` (60 s). See [MCP.md](MCP.md).
+
+On Windows the release binary is a GUI-subsystem app. For `--json` it attaches
+to the parent console only when stdout isn't already redirected, so pipes and
+files work as expected.
+
+## Stream Deck plugin
+
+`integrations/streamdeck/` holds a dependency-free Node.js plugin. Stream Deck
+starts `bin/plugin.js`, which registers over Stream Deck's local WebSocket,
+tracks visible keys, and every 10 seconds sets each key's image to
+`/v1/key/{provider}.svg` from the local API. It reads Redline's `config.json`
+to find the port.
