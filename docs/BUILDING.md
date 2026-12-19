@@ -86,3 +86,10 @@ plugin folder during development.
 1. Bump `version` in `Cargo.toml` and add a section to `CHANGELOG.md`.
 2. Commit, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
 3. The **Release** workflow builds Windows (x64, ARM64), macOS (universal `.dmg`), Linux and the Stream Deck plugin, writes `SHA256SUMS.txt`, and publishes a GitHub Release with that changelog section as the notes.
+
+If GitHub-hosted runners aren't available, **Release (self-hosted Windows)** (`release-selfhosted.yml`) builds,
+tests and attaches the Windows builds and the Stream Deck plugin to an existing release from a maintainer's
+Windows machine. It runs only when started by hand. Register an ephemeral runner with the label `redline-local`
+(GitHub → Settings → Actions → Runners → New self-hosted runner, adding `--labels redline-local --ephemeral` to
+`config.cmd`), start it with `run.cmd`, then run
+`gh workflow run release-selfhosted.yml -f tag=vX.Y.Z`. The runner takes that one job and removes itself.

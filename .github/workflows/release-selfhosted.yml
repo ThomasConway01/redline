@@ -69,7 +69,8 @@ jobs:
           python scripts/pack_streamdeck.py dist
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $lines = Get-ChildItem dist -File | Sort-Object Name | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
-          [IO.File]::WriteAllLines("$PWD/dist/SHA256SUMS.txt", $lines)
+          # LF line endings so `sha256sum -c` works on macOS and Linux too.
+          [IO.File]::WriteAllText("$PWD/dist/SHA256SUMS.txt", (($lines -join "`n") + "`n"))
           Get-Content dist/SHA256SUMS.txt
 
       - name: Attach to release
