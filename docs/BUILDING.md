@@ -1,0 +1,75 @@
+# Building Redline
+
+Redline is a plain Cargo project. You need **Rust 1.95 or newer**. Get it from
+[rustup.rs](https://rustup.rs).
+
+```sh
+git clone https://github.com/ThomasConway01/redline
+cd redline
+cargo run --release
+```
+
+The binary ends up in `target/release/` as `redline.exe` on Windows and `redline` elsewhere.
+
+## Windows
+
+- Install the **Visual Studio Build Tools** with the *Desktop development with C++* workload. rustup offers to do this for you.
+- `cargo build --release` builds a GUI app with no console window and with the icon and version info embedded (see `build.rs`).
+- ARM64: `rustup target add aarch64-pc-windows-msvc`, then `cargo build --release --target aarch64-pc-windows-msvc`.
+
+## macOS
+
+- Install the Xcode command-line tools: `xcode-select --install`.
+- `cargo build --release` builds for your Mac's architecture.
+- To make a double-clickable app:
+
+  ```sh
+  ./scripts/bundle-macos.sh             # → target/Redline.app
+  open target/Redline.app
+  ```
+
+- Universal (Apple Silicon + Intel) build, as CI does it:
+
+  ```sh
+  rustup target add aarch64-apple-darwin x86_64-apple-darwin
+  cargo build --release --target aarch64-apple-darwin
+  cargo build --release --target x86_64-apple-darwin
+  ./scripts/bundle-macos.sh universal
+  ```
+
+The bundle is ad-hoc signed. To distribute it to other people without the
+Gatekeeper prompt you need an Apple Developer ID and notarization, which is not
+set up in CI yet.
+
+## Linux
+
+Install the windowing and TLS headers first:
+
+```sh
+# Debian / Ubuntu
+sudo apt install build-essential pkg-config libssl-dev libxkbcommon-dev \
+  libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+# Fedora
+sudo dnf install gcc pkg-config openssl-devel libxkbcommon-devel libxcb-devel
+```
+
+Both X11 and Wayland work.
+
+## Useful flags while developing
+
+```sh
+cargo run -- --demo                       # fake data, no accounts needed
+cargo run -- --demo --theme nord          # try a theme
+cargo run -- --demo --page history        # jump to a page
+cargo run -- --demo --screenshot out.png  # render one frame to a PNG and exit
+```
+
+`python scripts/screenshots.py` regenerates every image in `docs/images`
+from `--demo` data. It needs Pillow. `python scripts/make_icon.py` re-renders
+the app icon.
+
+## Releasing
+
+1. Bump `version` in `Cargo.toml` and add a section to `CHANGELOG.md`.
+2. Commit, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+3. The **Release** workflow builds Windows (x64, ARM64), macOS (universal `.dmg`) and Linux, writes `SHA256SUMS.txt`, and publishes a GitHub Release with that changelog section as the notes.

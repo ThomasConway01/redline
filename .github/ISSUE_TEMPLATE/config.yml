@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea to discuss
+    url: https://github.com/ThomasConway01/redline/discussions
+    about: Ask questions and share setups in Discussions.
+  - name: Security vulnerability
+    url: https://github.com/ThomasConway01/redline/security/advisories/new
+    about: Please report security issues privately.

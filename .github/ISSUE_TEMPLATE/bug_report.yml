@@ -1,0 +1,52 @@
+name: Bug report
+description: Something is broken or shows the wrong numbers
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! Please **don't paste tokens, emails or credential files**. Redline never needs them to debug.
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Which tool is affected?
+      multiple: true
+      options: [Claude, Codex, Antigravity, History, UI / themes, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you see instead? Screenshots help (privacy mode masks your email).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Redline
+        2. Click Sign in on Codex
+        3. …
+  - type: input
+    id: version
+    attributes:
+      label: Redline version
+      description: Settings → About, or `redline --version`
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows 11, Windows 10, macOS (Apple Silicon), macOS (Intel), Linux]
+    validations:
+      required: true
+  - type: textarea
+    id: cli
+    attributes:
+      label: CLI versions
+      description: Output of whichever apply, e.g. `claude --version`, `codex --version`, `agy --version`
+      render: text

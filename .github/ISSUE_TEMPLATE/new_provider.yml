@@ -1,0 +1,28 @@
+name: Support a new AI tool
+description: Ask for (or offer to build) support for another coding assistant
+labels: [provider]
+title: "Provider: "
+body:
+  - type: input
+    id: tool
+    attributes:
+      label: Tool
+      placeholder: e.g. Cursor, Gemini CLI, GitHub Copilot
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Where can usage be read?
+      description: An official CLI command, documented API, or local log files. Links to docs are gold.
+  - type: textarea
+    id: limits
+    attributes:
+      label: Which limits matter?
+      placeholder: e.g. 500 fast requests per month, resets on the billing date
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to implement this (see docs/ADDING_A_PROVIDER.md)
