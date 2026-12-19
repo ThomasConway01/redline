@@ -1,0 +1,81 @@
+name: Release (self-hosted Windows)
+
+# Manual only: builds the Windows release on the maintainer's self-hosted
+# runner and attaches it to an existing GitHub release. Used while
+# GitHub-hosted runners are unavailable for this account; release.yml remains
+# the normal path for all platforms.
+#
+# Safety: this workflow can only be started by someone with write access
+# (workflow_dispatch), the runner label `redline-local` is used by nothing
+# else, the runner is registered as --ephemeral (one job, then it unregisters),
+# and outside contributors' workflow runs always need approval.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build and attach Windows builds to (e.g. v0.2.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows x64 + ARM64
+    runs-on: [self-hosted, Windows, redline-local]
+    timeout-minutes: 60
+    env:
+      TAG: ${{ inputs.tag }}
+      CARGO_TARGET_DIR: ${{ github.workspace }}/../redline-target
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Toolchain
+        shell: powershell
+        run: |
+          rustc --version
+          cargo --version
+          rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+
+      - name: Test
+        shell: powershell
+        run: |
+          cargo test --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build
+        shell: powershell
+        run: |
+          foreach ($t in "x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc") {
+            cargo build --release --locked --target $t
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Package
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          foreach ($a in @(@{arch = "x64"; target = "x86_64-pc-windows-msvc"}, @{arch = "arm64"; target = "aarch64-pc-windows-msvc"})) {
+            $dir = "pkg-$($a.arch)/Redline"
+            New-Item -ItemType Directory $dir -Force | Out-Null
+            Copy-Item "$env:CARGO_TARGET_DIR/$($a.target)/release/redline.exe" "$dir/Redline.exe"
+            Copy-Item README.md, LICENSE $dir
+            Compress-Archive -Path "$dir/*" -DestinationPath "dist/Redline-windows-$($a.arch).zip"
+            Copy-Item "$dir/Redline.exe" "dist/Redline-windows-$($a.arch).exe"
+          }
+          python scripts/pack_streamdeck.py dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $lines = Get-ChildItem dist -File | Sort-Object Name | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+          [IO.File]::WriteAllLines("$PWD/dist/SHA256SUMS.txt", $lines)
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Attach to release
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload $env:TAG (Get-ChildItem dist -File).FullName --clobber -R $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
