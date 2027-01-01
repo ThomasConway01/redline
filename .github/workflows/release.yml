@@ -48,7 +48,7 @@ jobs:
           Copy-Item README.md, LICENSE $dir
           Compress-Archive -Path "$dir/*" -DestinationPath "Redline-windows-${{ matrix.arch }}.zip"
           Copy-Item "$dir/Redline.exe" "Redline-windows-${{ matrix.arch }}.exe"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-${{ matrix.arch }}
           path: |
@@ -77,7 +77,7 @@ jobs:
           ln -s /Applications dmg/Applications
           hdiutil create -volname Redline -srcfolder dmg -ov -format UDZO Redline-macos-universal.dmg
           ditto -c -k --keepParent target/Redline.app Redline-macos-universal.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos
           path: |
@@ -105,7 +105,7 @@ jobs:
           tar -czf Redline-linux-x64.tar.gz -C redline .
       - name: Stream Deck plugin
         run: python3 scripts/pack_streamdeck.py .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux
           path: |
